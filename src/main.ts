@@ -22,7 +22,7 @@ type SectionRange = {
   to: number;
 };
 
-type Action = "copy" | "decrease" | "increase";
+type Action = "copy" | "select" | "decrease" | "increase";
 
 function isFenceLine(
   text: string,
@@ -256,43 +256,53 @@ class HeadingToolsWidget extends WidgetType {
     });
 
     wrapper.appendChild(
-      this.createButton(
-        "コピー",
-        "この見出しから次の同レベル以上の見出し直前までをコピー",
-        () => void this.plugin.executeAction(view, this.headingFrom, "copy"),
+      this.createMenuButton(
+        "範囲操作",
+        "この見出しの範囲をコピーまたは選択するメニューを開く",
+        (menu) => {
+          menu.addItem((item) =>
+            item
+              .setTitle("コピー")
+              .setIcon("copy")
+              .onClick(() => {
+                void this.plugin.executeAction(view, this.headingFrom, "copy");
+              }),
+          );
+          menu.addItem((item) =>
+            item
+              .setTitle("選択")
+              .setIcon("text-select")
+              .onClick(() => {
+                void this.plugin.executeAction(view, this.headingFrom, "select");
+              }),
+          );
+        },
       ),
     );
-    const levelButton = this.createButton(
-      "レベル変更",
-      "見出しレベルを変更するメニューを開く",
-      () => {
-        const menu = new Menu();
-        menu.addItem((item) =>
-          item
-            .setTitle("見出しレベルを1つ下げる")
-            .setIcon("arrow-down")
-            .onClick(() => {
-              void this.plugin.executeAction(view, this.headingFrom, "increase");
-            }),
-        );
-        menu.addItem((item) =>
-          item
-            .setTitle("見出しレベルを1つ上げる")
-            .setIcon("arrow-up")
-            .onClick(() => {
-              void this.plugin.executeAction(view, this.headingFrom, "decrease");
-            }),
-        );
-        const bounds = levelButton.getBoundingClientRect();
-        // Keep menu actions away from the click that opens the menu.
-        menu.showAtPosition(
-          { x: bounds.left, y: bounds.bottom + 8 },
-          levelButton.ownerDocument,
-        );
-      },
+    wrapper.appendChild(
+      this.createMenuButton(
+        "レベル変更",
+        "見出しレベルを変更するメニューを開く",
+        (menu) => {
+          menu.addItem((item) =>
+            item
+              .setTitle("見出しレベルを1つ下げる")
+              .setIcon("arrow-down")
+              .onClick(() => {
+                void this.plugin.executeAction(view, this.headingFrom, "increase");
+              }),
+          );
+          menu.addItem((item) =>
+            item
+              .setTitle("見出しレベルを1つ上げる")
+              .setIcon("arrow-up")
+              .onClick(() => {
+                void this.plugin.executeAction(view, this.headingFrom, "decrease");
+              }),
+          );
+        },
+      ),
     );
-    levelButton.setAttribute("aria-haspopup", "menu");
-    wrapper.appendChild(levelButton);
     const tocButton = this.createButton(
       "TOC",
       "このノートの見出し一覧を開く",
@@ -306,6 +316,20 @@ class HeadingToolsWidget extends WidgetType {
 
   ignoreEvent(): boolean {
     return true;
+  }
+
+  private createMenuButton(
+    label: string,
+    title: string,
+    addItems: (menu: Menu) => void,
+  ): HTMLButtonElement {
+    const button = this.createButton(label, title, () => {
+      const menu = new Menu();
+      addItems(menu);
+      this.plugin.showToolbarMenu(menu, button);
+    });
+    button.setAttribute("aria-haspopup", "menu");
+    return button;
   }
 
   private createButton(
@@ -508,11 +532,14 @@ class HeadingToolsViewPlugin {
 }
 
 export default class HeadingSectionToolsPlugin extends Plugin {
+  private openToolbarMenu: Menu | null = null;
+
   async onload(): Promise<void> {
     const styleElement = document.createElement("style");
     styleElement.textContent = styles;
     document.head.appendChild(styleElement);
     this.register(() => styleElement.remove());
+    this.register(() => this.openToolbarMenu?.hide());
 
     const extension = ViewPlugin.define(
       (view) => new HeadingToolsViewPlugin(view, this),
@@ -547,6 +574,23 @@ export default class HeadingSectionToolsPlugin extends Plugin {
     });
   }
 
+  showToolbarMenu(menu: Menu, button: HTMLButtonElement): void {
+    const bounds = button.getBoundingClientRect();
+    this.openToolbarMenu?.hide();
+    this.openToolbarMenu = menu;
+    menu.onHide(() => {
+      if (this.openToolbarMenu === menu) {
+        this.openToolbarMenu = null;
+      }
+    });
+
+    // Keep menu actions away from the click that opens the menu.
+    menu.showAtPosition(
+      { x: bounds.left, y: bounds.bottom + 8 },
+      button.ownerDocument,
+    );
+  }
+
   async executeAction(
     view: EditorView,
     headingFrom: number,
@@ -560,6 +604,13 @@ export default class HeadingSectionToolsPlugin extends Plugin {
     }
 
     const range = getSectionRange(view, heading);
+
+    if (action === "select") {
+      view.dispatch({ selection: { anchor: range.from, head: range.to } });
+      view.focus();
+      return;
+    }
+
     const source = view.state.doc.sliceString(range.from, range.to);
 
     if (action === "copy") {
