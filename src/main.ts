@@ -32,6 +32,8 @@ type SectionRange = {
 
 type Action = "copy" | "select" | "decrease" | "increase";
 
+const toolbarHoverMargin = 12;
+
 function isFenceLine(
   text: string,
 ): { marker: "`" | "~"; length: number } | null {
@@ -472,6 +474,25 @@ class HeadingToolsViewPlugin {
   }
 
   private updateHoveredHeading(event: MouseEvent): void {
+    if (this.hoveredHeadingFrom !== null) {
+      const toolbar = this.view.dom.querySelector<HTMLElement>(
+        `.heading-section-tools[data-heading-from="${this.hoveredHeadingFrom}"]`,
+      );
+      // The inline wrapper has zero height, so measure the buttons themselves.
+      const buttons = toolbar?.querySelectorAll("button") ?? [];
+      for (const button of buttons) {
+        const { left, right, top, bottom } = button.getBoundingClientRect();
+        if (
+          event.clientX >= left - toolbarHoverMargin &&
+          event.clientX <= right + toolbarHoverMargin &&
+          event.clientY >= top - toolbarHoverMargin &&
+          event.clientY <= bottom + toolbarHoverMargin
+        ) {
+          return;
+        }
+      }
+    }
+
     let hoveredHeadingFrom: number | null = null;
     let nearestDistance = Number.POSITIVE_INFINITY;
 
