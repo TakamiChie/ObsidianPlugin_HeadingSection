@@ -9,6 +9,7 @@ import {
 import { RangeSetBuilder } from "@codemirror/state";
 import {
   App,
+  getLanguage,
   MarkdownView,
   Menu,
   Notice,
@@ -17,6 +18,7 @@ import {
   SuggestModal,
 } from "obsidian";
 import styles from "./styles.css";
+import { toolbarLabels } from "./toolbar-labels";
 
 type HeadingInfo = {
   lineNumber: number;
@@ -33,6 +35,12 @@ type SectionRange = {
 type Action = "copy" | "select" | "decrease" | "increase";
 
 const toolbarHoverMargin = 12;
+
+function getToolbarLabels() {
+  // Obsidian versions before 1.8.7 store the app language in localStorage.
+  const language = getLanguage?.() ?? window.localStorage.getItem("language");
+  return language === "ja" ? toolbarLabels.ja : toolbarLabels.en;
+}
 
 function isFenceLine(
   text: string,
@@ -228,11 +236,12 @@ class HeadingToolsWidget extends WidgetType {
   }
 
   toDOM(view: EditorView): HTMLElement {
+    const labels = getToolbarLabels();
     const wrapper = document.createElement("span");
     wrapper.className = "heading-section-tools";
     wrapper.dataset.headingFrom = String(this.headingFrom);
     wrapper.setAttribute("role", "toolbar");
-    wrapper.setAttribute("aria-label", "見出し操作");
+    wrapper.setAttribute("aria-label", labels.toolbar);
     wrapper.addEventListener("keydown", (event) => {
       // Let native button activation and Tab work without editor key bindings.
       event.stopPropagation();
@@ -268,7 +277,7 @@ class HeadingToolsWidget extends WidgetType {
     wrapper.appendChild(
       this.createMenuButton(
         "text-select",
-        "この見出しの範囲をコピーまたは選択するメニューを開く",
+        labels.sectionMenu,
         (menu) => {
           menu.addItem((item) =>
             item
@@ -292,7 +301,7 @@ class HeadingToolsWidget extends WidgetType {
     wrapper.appendChild(
       this.createMenuButton(
         "arrow-up-down",
-        "見出しレベルを変更するメニューを開く",
+        labels.levelMenu,
         (menu) => {
           menu.addItem((item) =>
             item
@@ -315,7 +324,7 @@ class HeadingToolsWidget extends WidgetType {
     );
     const tocButton = this.createButton(
       "list-tree",
-      "このノートの見出し一覧を開く",
+      labels.toc,
       () => new HeadingTocModal(this.plugin.app, view).open(),
     );
     tocButton.setAttribute("aria-haspopup", "dialog");
