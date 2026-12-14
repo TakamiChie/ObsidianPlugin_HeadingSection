@@ -330,10 +330,10 @@ class HeadingToolsWidget extends WidgetType {
 
   private createMenuButton(
     icon: string,
-    title: string,
+    label: string,
     addItems: (menu: Menu) => void,
   ): HTMLButtonElement {
-    const button = this.createButton(icon, title, () => {
+    const button = this.createButton(icon, label, () => {
       const menu = new Menu();
       addItems(menu);
       this.plugin.showToolbarMenu(menu, button);
@@ -344,13 +344,13 @@ class HeadingToolsWidget extends WidgetType {
 
   private createButton(
     icon: string,
-    title: string,
+    label: string,
     onClick: () => void,
   ): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
-    button.title = title;
-    button.setAttribute("aria-label", title);
+    // Obsidian uses aria-label for its tooltip.
+    button.setAttribute("aria-label", label);
     setIcon(button, icon);
     button.querySelector("svg")?.setAttribute("aria-hidden", "true");
 
