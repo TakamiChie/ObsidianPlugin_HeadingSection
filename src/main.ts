@@ -7,7 +7,15 @@ import {
   WidgetType,
 } from "@codemirror/view";
 import { RangeSetBuilder } from "@codemirror/state";
-import { App, MarkdownView, Menu, Notice, Plugin, SuggestModal } from "obsidian";
+import {
+  App,
+  MarkdownView,
+  Menu,
+  Notice,
+  Plugin,
+  setIcon,
+  SuggestModal,
+} from "obsidian";
 import styles from "./styles.css";
 
 type HeadingInfo = {
@@ -257,7 +265,7 @@ class HeadingToolsWidget extends WidgetType {
 
     wrapper.appendChild(
       this.createMenuButton(
-        "範囲操作",
+        "text-select",
         "この見出しの範囲をコピーまたは選択するメニューを開く",
         (menu) => {
           menu.addItem((item) =>
@@ -281,7 +289,7 @@ class HeadingToolsWidget extends WidgetType {
     );
     wrapper.appendChild(
       this.createMenuButton(
-        "レベル変更",
+        "arrow-up-down",
         "見出しレベルを変更するメニューを開く",
         (menu) => {
           menu.addItem((item) =>
@@ -304,7 +312,7 @@ class HeadingToolsWidget extends WidgetType {
       ),
     );
     const tocButton = this.createButton(
-      "TOC",
+      "list-tree",
       "このノートの見出し一覧を開く",
       () => new HeadingTocModal(this.plugin.app, view).open(),
     );
@@ -319,11 +327,11 @@ class HeadingToolsWidget extends WidgetType {
   }
 
   private createMenuButton(
-    label: string,
+    icon: string,
     title: string,
     addItems: (menu: Menu) => void,
   ): HTMLButtonElement {
-    const button = this.createButton(label, title, () => {
+    const button = this.createButton(icon, title, () => {
       const menu = new Menu();
       addItems(menu);
       this.plugin.showToolbarMenu(menu, button);
@@ -333,15 +341,16 @@ class HeadingToolsWidget extends WidgetType {
   }
 
   private createButton(
-    label: string,
+    icon: string,
     title: string,
     onClick: () => void,
   ): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = label;
     button.title = title;
     button.setAttribute("aria-label", title);
+    setIcon(button, icon);
+    button.querySelector("svg")?.setAttribute("aria-hidden", "true");
 
     button.addEventListener("mousedown", (event) => {
       event.preventDefault();
