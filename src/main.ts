@@ -281,7 +281,7 @@ class HeadingToolsWidget extends WidgetType {
         (menu) => {
           menu.addItem((item) =>
             item
-              .setTitle("コピー")
+              .setTitle(labels.copy)
               .setIcon("copy")
               .onClick(() => {
                 void this.plugin.executeAction(view, this.headingFrom, "copy");
@@ -289,7 +289,7 @@ class HeadingToolsWidget extends WidgetType {
           );
           menu.addItem((item) =>
             item
-              .setTitle("選択")
+              .setTitle(labels.select)
               .setIcon("text-select")
               .onClick(() => {
                 void this.plugin.executeAction(view, this.headingFrom, "select");
@@ -305,7 +305,7 @@ class HeadingToolsWidget extends WidgetType {
         (menu) => {
           menu.addItem((item) =>
             item
-              .setTitle("見出しレベルを1つ下げる")
+              .setTitle(labels.demote)
               .setIcon("arrow-down")
               .onClick(() => {
                 void this.plugin.executeAction(view, this.headingFrom, "increase");
@@ -313,7 +313,7 @@ class HeadingToolsWidget extends WidgetType {
           );
           menu.addItem((item) =>
             item
-              .setTitle("見出しレベルを1つ上げる")
+              .setTitle(labels.promote)
               .setIcon("arrow-up")
               .onClick(() => {
                 void this.plugin.executeAction(view, this.headingFrom, "decrease");
